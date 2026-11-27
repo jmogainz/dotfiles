@@ -1,5 +1,5 @@
 require("CopilotChat").setup({
-    model = "claude-sonnet-4.6",
+    model = "gemini-3.1-pro-preview",
     context = {"buffer"},
     window = {
         position = "right",

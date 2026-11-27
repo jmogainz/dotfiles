@@ -46,7 +46,8 @@ vim.api.nvim_create_autocmd('VimLeavePre', {callback = save_qf})
 vim.api.nvim_create_autocmd('VimEnter',     {callback = load_qf})
 
 -- Plantuml settings
--- vim.g['plantuml_previewer#plantuml_jar_path'] = '/usr/share/java/plantuml/plantuml.jar'
+vim.g['plantuml_previewer#plantuml_jar_path'] = '/opt/homebrew/Cellar/plantuml/1.2026.2/libexec/plantuml.jar'
+vim.g['plantuml_previewer#java_path'] = '/opt/homebrew/opt/openjdk/bin/java'
 
 -- LaTeX settings
 vim.g.vimtex_view_method = 'skim'
@@ -64,29 +65,50 @@ vim.g.suda_prompt = 'Password: '
 vim.g.bookmark_no_default_key_mappings = 1
 
 -- FZF settings
--- ── helpers --------------------------------------------------------------
+-- ── helpers ---------------------------------------------------------------
+-- Root cause of "Error running fzf ... key names required":
+--   fzf.vim's s:wrap() filters g:fzf_action to STRING-typed values only before
+--   calling fzf#wrap, which derives --expect= from the remaining keys.
+--   A Lua closure (funcref) gets filtered out. If ALL actions are funcrefs,
+--   the result is --expect= (empty value). fzf 0.73+ rejects this as fatal.
+--
+-- Fix: keep the Lua funcref for ctrl-q BUT also include the default
+--   string-typed actions (ctrl-t/x/v). The filter keeps the strings so
+--   --expect= is always non-empty. ctrl-q still works for sink-less commands
+--   like :Files via fzf.vim's s:common_sink funcref dispatch.
 local function files_to_qf(lines)
-  -- each picked path → { filename = path, lnum = 1 }
   local items = {}
   for _, p in ipairs(lines) do
     items[#items+1] = { filename = p, lnum = 1 }
   end
   vim.fn.setqflist({}, ' ', { title = 'fzf :Files', items = items })
-  vim.cmd('copen')          -- comment out if you don’t want it to pop
+  vim.cmd('copen')
 end
-vim.g.fzf_action = { ['ctrl-q'] = files_to_qf}
-vim.g.fzf_layout = { window = { width = 1.00, height = 1.00, wrap = true } }
+vim.g.fzf_action = {
+  ['ctrl-q'] = files_to_qf,   -- funcref: works for sink-less :Files via s:common_sink
+  ['ctrl-t'] = 'tab split',   -- string: keeps --expect= non-empty for grep/sink* commands
+  ['ctrl-x'] = 'split',
+  ['ctrl-v'] = 'vsplit',
+}
+vim.g.fzf_layout = { window = { width = 1.00, height = 1.00 } }
 vim.api.nvim_create_user_command('Rg', function(opts)
     local args = table.concat(opts.fargs, " ")
+    -- Guard: rg requires a pattern; running without one exits with code 2,
+    -- which fzf propagates as an error ("Error running ...").
+    if args == "" then
+        vim.notify("Rg requires a search pattern, e.g. :Rg foo", vim.log.levels.WARN)
+        return
+    end
     local command = 'rg --no-ignore --hidden --column --line-number --no-heading --color=always --glob "!.git/*" --glob "!.cache/*" --glob "!*.txt" --glob "!*.log" ' .. args
     vim.fn['fzf#vim#grep'](command, 1, vim.fn['fzf#vim#with_preview'](), opts.bang)
 end, { bang = true, nargs = '*' })
 vim.env.FZF_DEFAULT_COMMAND = 'rg --files -u --hidden --glob "!.git/*" --glob "!.cache/*"'
-vim.env.FZF_DEFAULT_OPTS = '--bind=ctrl-j:down,ctrl-k:up'
-vim.env.FZF_DEFAULT_OPTS = '--border=none --preview-window=border-none,wrap,hidden --bind=?:toggle-preview'
+-- Both bind groups in one assignment — two consecutive assignments cause the first to be silently lost.
+vim.env.FZF_DEFAULT_OPTS = '--bind=ctrl-j:down,ctrl-k:up --border=none --preview-window=border-none,wrap,hidden --bind=?:toggle-preview'
 
 -- Colorscheme settings
 vim.cmd('syntax enable')
+vim.o.termguicolors = true
 vim.o.background = 'dark'
 vim.cmd('colorscheme dracula')
 
@@ -113,7 +135,7 @@ vim.g.ale_cpp_cc_options = '-Wall -Wextra -Wpedantic Wsign-conversion'
 vim.g.ale_linters = {
     cpp = {'clang', 'g++'},
     c = {},
-    python = {'flake8', 'pylint', 'mypy'},
+    python = {'ruff'},
     tex = {},
     lua = {},
     dart = {},
@@ -121,6 +143,11 @@ vim.g.ale_linters = {
     sql = {},
 }
 vim.g.ale_verbose = 1
+vim.g.ale_python_auto_virtualenv = 1  -- auto-detect .venv in project root
+vim.g.ale_fixers = {
+    python = {'ruff'},
+}
+vim.g.ale_fix_on_save = 1  -- auto-fix (sort imports, format) on :w
 
 -- UndoTree settings
 vim.g.undotree_SplitWidth = 60        -- Width of the undotree window
@@ -149,14 +176,55 @@ vim.cmd([[
   augroup END
 ]])
 
+local osc52_clipboard = require('vim.ui.clipboard.osc52')
+local has_system_clipboard = vim.fn.executable('pbcopy') == 1 and vim.fn.executable('pbpaste') == 1
+local osc52_max_raw_bytes = 96 * 1024 -- ~128 KiB once OSC52 base64-encodes the payload
+
+local function clipboard_text(lines)
+  return table.concat(lines, '\n')
+end
+
+local function copy_with_limit(reg)
+  local osc52_copy = osc52_clipboard.copy(reg)
+
+  return function(lines)
+    if not has_system_clipboard then
+      osc52_copy(lines)
+      return
+    end
+
+    local text = clipboard_text(lines)
+    if #text <= osc52_max_raw_bytes then
+      osc52_copy(lines)
+      return
+    end
+
+    vim.fn.system({ 'pbcopy' }, text)
+    if vim.v.shell_error ~= 0 then
+      vim.notify('pbcopy failed; falling back to OSC 52', vim.log.levels.WARN)
+      osc52_copy(lines)
+    end
+  end
+end
+
+local function paste_with_limit(reg)
+  if has_system_clipboard then
+    return function()
+      return vim.split(vim.fn.system({ 'pbpaste' }), '\n', { plain = true })
+    end
+  end
+
+  return osc52_clipboard.paste(reg)
+end
+
 vim.g.clipboard = {
-  name = 'OSC 52',
+  name = 'OSC 52 with pbcopy fallback for large yanks',
   copy = {
-    ['+'] = require('vim.ui.clipboard.osc52').copy('+'),
-    ['*'] = require('vim.ui.clipboard.osc52').copy('*'),
+    ['+'] = copy_with_limit('+'),
+    ['*'] = copy_with_limit('*'),
   },
   paste = {
-    ['+'] = require('vim.ui.clipboard.osc52').paste('+'),
-    ['*'] = require('vim.ui.clipboard.osc52').paste('*'),
+    ['+'] = paste_with_limit('+'),
+    ['*'] = paste_with_limit('*'),
   },
 }

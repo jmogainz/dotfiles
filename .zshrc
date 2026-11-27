@@ -166,7 +166,6 @@ function gcap() {
   git commit -am "$1" && git push
 }
 
-export ANTHROPIC_API_KEY=""
 export GEMINI_EDITOR="vim"
 # export ANDROID_HOME=$HOME/Android/Sdk
 export BAT_THEME="Dracula"
@@ -189,8 +188,14 @@ for pkg in make \
 done
 
 PATH="$(go env GOPATH)/bin:$PATH"  # add Go binaries to PATH
+PATH="/opt/homebrew/opt/libpq/bin:$PATH"  # psql client (keg-only, not auto-linked)
 PATH="/Library/TeX/texbin:$PATH"
 PATH="$HOME/.local/bin:$PATH"
+PYTHON3_USER_BASE="$(python3 -m site --user-base 2>/dev/null)"
+if [[ -n "$PYTHON3_USER_BASE" ]]; then
+  PATH="$PYTHON3_USER_BASE/bin:$PATH"
+fi
+unset PYTHON3_USER_BASE
 
 # ── Flutter / Android SDK (installed via Homebrew) ────────────────────────────
 export ANDROID_SDK_ROOT="$HOMEBREW_PREFIX/share/android-commandlinetools"
@@ -208,22 +213,10 @@ unalias ls 2>/dev/null          # drop the old ‘ls -G’ alias if it exists
 alias   ls='/bin/ls -G -F'      # always run BSD /bin/ls, keep colour (-G)
 export  CLICOLOR=1              # lets BSD ls honour colour env-vars
 
-alias fd='fd -H'
-
-if command -v rg >/dev/null 2>&1; then
-  # Basic replacement: grep → rg
-  alias grep='rg --color=auto --line-number --no-heading --smart-case'
-
-  # egrep / fgrep equivalents
-  alias egrep='rg --color=auto --line-number --no-heading --smart-case -E'
-  alias fgrep='rg --color=auto --line-number --no-heading --smart-case -F'
-
-  # Optional: fall back to the system grep when you really need it
-  alias ggrep='/usr/bin/grep'
-fi
+unalias grep egrep fgrep 2>/dev/null
+alias ggrep='/usr/bin/grep'   # escape hatch: the real system grep
 
 export PATH
-
 typeset -U path
 
 # bun completions
@@ -244,3 +237,33 @@ export EMBEDDING_MODEL="voyage-4-large"
 export BROWSER_CDP_URL="http://localhost:9222"
 
 export PATH="$HOME/.bun/bin:$HOME/go/bin:$PATH"
+
+# Chrome with DevTools remote debugging (for chrome-devtools MCP)
+alias chrome-debug='/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.chrome-debug-profile" &>/dev/null &'
+
+### MANAGED BY RANCHER DESKTOP START (DO NOT EDIT)
+export PATH="$HOME/.rd/bin:$PATH"
+### MANAGED BY RANCHER DESKTOP END (DO NOT EDIT)
+
+# Added by Code Puppy installer on Mon Jun 15 15:48:10 CDT 2026
+alias code-puppy="$HOME/.code-puppy-venv/bin/code-puppy"
+
+# --- kubectl single-source-of-truth ----------------------------------------
+# Rancher Desktop's managed block above prepends ~/.rd/bin, whose kubectl is a
+# version switcher that downloads a client on first use. Re-prepend Homebrew's
+# static kubectl after it so it always wins (Rancher recreates its symlink on
+# startup). `typeset -U path` dedupes.
+export PATH="/opt/homebrew/bin:$PATH"
+
+# Machine/employer-specific settings live in an untracked file (proxies, mirrors,
+# tokens, internal tools). Sourced before the final PATH fix-up below.
+if [[ -f "$HOME/.zshrc.local" ]]; then
+  source "$HOME/.zshrc.local"
+fi
+
+# Re-prepend ~/.local/bin last so user-installed CLIs win over the Homebrew copies.
+export PATH="$HOME/.local/bin:$PATH"
+
+# AsyncAPI CLI Autocomplete
+
+ASYNCAPI_AC_ZSH_SETUP_PATH=$HOME/Library/Caches/@asyncapi/cli/autocomplete/zsh_setup && test -f $ASYNCAPI_AC_ZSH_SETUP_PATH && source $ASYNCAPI_AC_ZSH_SETUP_PATH; # asyncapi autocomplete setup

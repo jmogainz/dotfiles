@@ -37,16 +37,29 @@ vim.lsp.config('clangd', {
   on_attach = on_attach,
 })
 
--- Pyright
-vim.lsp.config('pyright', {
+-- Python LSP (pylsp) with mypy
+vim.lsp.config('pylsp', {
   capabilities = capabilities,
   on_attach = on_attach,
   settings = {
-    python = {
-      analysis = {
-        autoSearchPaths = true,
-        useLibraryCodeForTypes = true,
-        typeCheckingMode = "standard",
+    pylsp = {
+      plugins = {
+        -- Disable default style checkers (ruff handles this)
+        pyflakes    = { enabled = false },
+        pycodestyle = { enabled = false },
+        mccabe      = { enabled = false },
+        autopep8    = { enabled = false },
+        yapf        = { enabled = false },
+        -- Disable rope (slow, not needed)
+        rope_autoimport = { enabled = false },
+        rope_completion = { enabled = false },
+        -- mypy: uses the project's pyproject.toml config
+        pylsp_mypy = {
+          enabled = true,
+          live_mode = false,   -- check on save, not every keystroke
+          dmypy = false,
+          report_progress = true,
+        },
       },
     },
   },
@@ -112,15 +125,15 @@ vim.lsp.config('rust_analyzer', {
   },
 })
 
-local lspconfig = require('lspconfig')
-
-lspconfig.omnisharp.setup({
+vim.lsp.config('omnisharp', {
   cmd = { "omnisharp-mono", "--languageserver", "--hostPID", tostring(vim.fn.getpid()) },
   -- Unity projects often benefit from this:
+  capabilities = capabilities,
+  on_attach = on_attach,
   enable_editorconfig_support = true,
   enable_roslyn_analyzers = true,
   organize_imports_on_format = true,
 })
 
 -- Enable all of the above Language Server Protocol (LSP) configs
-vim.lsp.enable({ 'clangd', 'pyright', 'lua_ls', 'dartls', 'gopls', 'rust_analyzer', 'omnisharp' })
+vim.lsp.enable({ 'clangd', 'pylsp', 'lua_ls', 'dartls', 'gopls', 'rust_analyzer', 'omnisharp' })

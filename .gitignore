@@ -5,7 +5,7 @@
 .local/state/nvim/
 .zcompdump
 .config/nvim/undodir/
-.config/nvim/plugin/
+.config/nvim/plugin/packer_compiled.lua
 gitleaks.json
 leaks.txt
 leaks.txtn
@@ -33,3 +33,6 @@ rmview.json
 .codex/state*.sqlite*
 .codex/logs*.sqlite*
 .bash_history
+
+.zshrc.local
+.config/nvim/lua/private/

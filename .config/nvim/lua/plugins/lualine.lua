@@ -266,6 +266,23 @@ ins_right {
   cond = conditions.hide_in_width,
 }
 
+-- DB read-only / write mode indicator (managed by plugins/dadbod.lua)
+ins_right {
+  function()
+    if vim.g.db_write_mode then
+      return "DB:RW⚠"
+    end
+    return "DB:RO🔒"
+  end,
+  cond = function() return vim.g.db_write_mode ~= nil end,
+  color = function()
+    if vim.g.db_write_mode then
+      return { fg = colors.red, gui = 'bold' }
+    end
+    return { fg = colors.green, gui = 'bold' }
+  end,
+}
+
 ins_right {
   function()
     return '▊'

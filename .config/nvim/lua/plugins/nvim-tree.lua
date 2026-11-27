@@ -129,7 +129,7 @@ require("nvim-tree").setup { -- BEGIN_DEFAULT_OPTS
         enable = true,
         update_root = {
           enable = true,
-          ignore_list = {},
+          ignore_list = { "nofile" },  -- prevents dadbod /tmp/nvim.* buffers from hijacking tree root
         },
         exclude = false,
       },
@@ -173,7 +173,8 @@ require("nvim-tree").setup { -- BEGIN_DEFAULT_OPTS
         git_clean = false,
         no_buffer = false,
         no_bookmark = false,
-        custom = {},
+        -- Exclude dadbod temp query directory so it never appears in the tree
+        custom = { ".cache/nvim/dadbod_tmp" },
         exclude = {},
       },
       live_filter = {

@@ -38,12 +38,14 @@ require('packer').startup(function(use)
   use 'tpope/vim-fugitive'
   use 'Pocco81/auto-save.nvim'
   use 'nvim-treesitter/nvim-treesitter-textobjects'
-  use 'nvim-treesitter/nvim-treesitter-refactor'
+  -- nvim-treesitter-refactor is deprecated and incompatible with current nvim-treesitter (no query.lua)
+  -- use 'nvim-treesitter/nvim-treesitter-refactor'
   use { 'nvim-treesitter/nvim-treesitter', run = ':TSUpdate' }
   use({
     "iamcco/markdown-preview.nvim",
-    -- ft  = { "markdown" },
-    -- run = "cd app && npm install --production", -- <- important bit
+    ft  = { "markdown" },
+    cmd = { "MarkdownPreview", "MarkdownPreviewStop", "MarkdownPreviewToggle" },
+    run = [[cd app && npm install --omit=dev && mkdir -p node_modules/msgpack-lite && printf "module.exports = require('@chemzqm/msgpack-lite')\n" > node_modules/msgpack-lite/index.js && printf '{"name":"msgpack-lite","main":"index.js"}\n' > node_modules/msgpack-lite/package.json]],
     -- or yarn:  run = "cd app && yarn install --production",
   })
   use 'tpope/vim-abolish'
@@ -76,6 +78,10 @@ require('packer').startup(function(use)
   use 'romainl/vim-qf'
   use 'AndrewRadev/qftools.vim'
   -- use {'yetone/avante.nvim', run = 'make BUILD_FROM_SOURCE=true'}
+  -- Database (vim-dadbod stack)
+  use 'tpope/vim-dadbod'
+  use 'kristijanhusak/vim-dadbod-ui'
+  use { 'kristijanhusak/vim-dadbod-completion', after = { 'vim-dadbod', 'nvim-cmp' } }
 end)
 
 -- Load individual plugin configurations
@@ -103,3 +109,4 @@ require('plugins.tscontext')
 -- require('plugins.qf')
 -- require('plugins.copilot_lua')
 -- require('plugins.avante')
+require('plugins.dadbod')

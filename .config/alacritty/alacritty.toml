@@ -143,3 +143,10 @@ key   = "R"
 mods  = "Command"
 chars = "\u0012"        # 0x12 = ^R (DC2)
 
+############################################################
+#  ⌥⌃F  – toggle maximized window (matches skhd zoom action)
+############################################################
+[[keyboard.bindings]]
+key    = "F"
+mods   = "Alt|Control"
+action = "ToggleMaximized"
