@@ -147,3 +147,33 @@ require('minuet').setup {
   n_completions = 1,
   notify = 'warn',
 }
+
+-- Ghost text styling, matching github/copilot.vim exactly.
+-- copilot.vim ships `hi def CopilotSuggestion guifg=#808080 ctermfg=244`, no
+-- italic, and dracula does not override it, so that is what you were looking at.
+-- Minuet's default link to `Comment` resolves to #9B9EA4 here, which is why it
+-- read as normal text.
+local ghost = { fg = '#808080', ctermfg = 244 }
+vim.api.nvim_set_hl(0, 'MinuetVirtualText', ghost)
+vim.api.nvim_create_autocmd('ColorScheme', {
+  group = vim.api.nvim_create_augroup('minuet_ghost_hl', { clear = true }),
+  callback = function()
+    vim.api.nvim_set_hl(0, 'MinuetVirtualText', ghost)
+  end,
+})
+
+-- Short aliases for `:Minuet virtualtext {enable,disable,toggle}`.
+for name, action in pairs {
+  MinuetOff = 'disable_auto_trigger',
+  MinuetOn = 'enable_auto_trigger',
+  MinuetToggle = 'toggle_auto_trigger',
+} do
+  vim.api.nvim_create_user_command(name, function()
+    local vt = require('minuet.virtualtext')
+    if vt.action and vt.action[action] then
+      vt.action[action]()
+    else
+      vim.notify('minuet: action ' .. action .. ' not found', vim.log.levels.WARN)
+    end
+  end, { desc = 'Minuet virtual text: ' .. action })
+end
