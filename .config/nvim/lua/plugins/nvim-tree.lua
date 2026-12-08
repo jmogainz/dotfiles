@@ -133,10 +133,8 @@ require("nvim-tree").setup { -- BEGIN_DEFAULT_OPTS
         },
         exclude = false,
       },
-      system_open = {
-        cmd = "",
-        args = {},
-      },
+      -- system_open was removed from nvim-tree; "open with default app" now
+      -- goes through vim.ui.open(), which neovim handles natively.
       git = {
         enable = true,
         show_on_dirs = true,
