@@ -36,3 +36,6 @@ rmview.json
 
 .zshrc.local
 .config/nvim/lua/private/
+
+# local backups
+*.bak-*
