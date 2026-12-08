@@ -1,6 +1,6 @@
 -- Key mappings
-vim.api.nvim_set_keymap('i', '<C-l>', 'copilot#Accept("<CR>")', { silent = true, expr = true, script = true })
-vim.api.nvim_set_keymap('i', '<M-u>', 'copilot#AcceptWord("<CR>")', { silent = true, expr = true, script = true })
+-- Inline completions are handled by minuet (see lua/plugins/minuet.lua):
+--   <C-l> accept all, <M-u> accept word, <M-]> / <M-[> cycle, <C-]> dismiss
 vim.api.nvim_set_keymap('n', '<Leader>s', ':Files<CR>', { noremap = true, silent = true })
 vim.api.nvim_set_keymap('n', '<C-h>', ':History<CR>', { noremap = true, silent = true })
 vim.api.nvim_set_keymap('n', '<Leader>eh', ':split <bar> :History<CR>', { noremap = true, silent = true })

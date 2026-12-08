@@ -6,8 +6,10 @@ require('packer').startup(function(use)
   -- use {
   --   'zbirenbaum/copilot.lua',
   -- }
-  use 'github/copilot.vim'
-  use 'CopilotC-Nvim/CopilotChat.nvim'
+  -- Copilot auth is gone; Minuet provides the inline ghost text instead.
+  -- use 'github/copilot.vim'
+  use 'milanglacier/minuet-ai.nvim'
+  -- use 'CopilotC-Nvim/CopilotChat.nvim'
   use 'nvim-lua/plenary.nvim'
   use 'farmergreg/vim-lastplace'
   use { 'junegunn/fzf', run = function() vim.fn['fzf#install']() end }
@@ -37,7 +39,7 @@ require('packer').startup(function(use)
   use 'airblade/vim-gitgutter'
   use 'tpope/vim-fugitive'
   use 'Pocco81/auto-save.nvim'
-  use 'nvim-treesitter/nvim-treesitter-textobjects'
+  use { 'nvim-treesitter/nvim-treesitter-textobjects', branch = 'main' }
   -- nvim-treesitter-refactor is deprecated and incompatible with current nvim-treesitter (no query.lua)
   -- use 'nvim-treesitter/nvim-treesitter-refactor'
   use { 'nvim-treesitter/nvim-treesitter', run = ':TSUpdate' }
@@ -60,6 +62,7 @@ require('packer').startup(function(use)
   use 'tyru/open-browser.vim'
   use 'lervag/vimtex'
   use 'RRethy/vim-illuminate'
+  use 'lewis6991/async.nvim'
   use 'ThePrimeagen/refactoring.nvim'
   use 'p00f/clangd_extensions.nvim'
   use 'Badhi/nvim-treesitter-cpp-tools'
@@ -104,7 +107,8 @@ require('plugins.aerial')
 require('plugins.trouble')
 require('plugins.neotest')
 require('plugins.null_ls')
-require('plugins.copilot_chat')
+require('plugins.minuet')
+-- require('plugins.copilot_chat')
 require('plugins.tscontext')
 -- require('plugins.qf')
 -- require('plugins.copilot_lua')
